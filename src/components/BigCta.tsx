@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Image from "next/image";
-import { bigCtaContent, mediaAssets, siteConfig } from "@/data/site";
+import { bigCtaContent, siteConfig } from "@/data/site";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { EASE_EDITORIAL, loadGsap, MOTION_MEDIA } from "@/lib/gsap";
 import { Container } from "./Container";
@@ -79,39 +78,6 @@ export function BigCta() {
       aria-labelledby="big-cta-heading"
       className="relative overflow-hidden bg-background text-ink border-t border-divider py-24 md:py-36"
     >
-      <div
-        className="hidden md:block pointer-events-none absolute inset-0"
-        aria-hidden="true"
-      >
-        <div
-          data-parallax-speed="-50"
-          className="absolute top-[14%] left-[4%] w-[180px] lg:w-[220px] aspect-[3/4] overflow-hidden border border-divider bg-ink"
-        >
-          <Image
-            src={mediaAssets.storefront.src}
-            alt={mediaAssets.storefront.alt}
-            fill
-            loading="lazy"
-            sizes="220px"
-            className="object-cover"
-          />
-        </div>
-
-        <div
-          data-parallax-speed="50"
-          className="absolute bottom-[14%] right-[5%] w-[180px] lg:w-[220px] aspect-[4/3] overflow-hidden border border-divider bg-ink p-6"
-        >
-          <Image
-            src={mediaAssets.logo.src}
-            alt={mediaAssets.logo.alt}
-            fill
-            loading="lazy"
-            sizes="220px"
-            className="object-contain p-5"
-          />
-        </div>
-      </div>
-
       <Container className="relative z-10 text-center flex flex-col items-center">
         <p className="big-cta-fade inline-flex items-center gap-3 text-[11px] font-medium tracking-[0.22em] uppercase text-muted mb-6">
           <span className="h-px w-6 bg-accent" aria-hidden="true" />

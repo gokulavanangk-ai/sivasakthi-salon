@@ -84,7 +84,7 @@ export const heroContent = {
   eyebrow: siteConfig.categoryLine,
   taglineTamil: siteConfig.taglineTamil,
   subline:
-    "With 22 years of experience in the grooming industry, our Pandian Nagar men’s salon helps you achieve a look that feels confident, comfortable, and personal.",
+    "With 21+ years of experience in the grooming industry, our Pandian Nagar men’s salon helps you achieve a look that feels confident, comfortable, and personal.",
   primaryCtaLabel: "Call to Book",
   secondaryCtaLabel: "WhatsApp",
   backgroundImage: mediaAssets.storefront,
@@ -102,12 +102,12 @@ export const tickerItems: string[] = [
 
 export const aboutContent = {
   label: "About",
-  headingLines: ["22 Years Of", "Dedicated Craft."],
+  headingLines: ["21+ Years Of", "Dedicated Craft."],
   copy:
-    "With 22 years of experience in the grooming industry, we have built the trust of our clients through dedicated service and attention to detail. Located in Pandian Nagar, our men’s salon helps every client achieve a look that feels confident, comfortable, and personal. Our experienced stylists listen to your preferences and create styles that bring out your best look.",
-  statValue: 22,
-  statSuffix: "",
-  statLabel: "Years of experience in men’s grooming",
+    "With 21+ years of experience in the grooming industry, we have built the trust of our clients through dedicated service and attention to detail. Located in Pandian Nagar, our men’s salon helps every client achieve a look that feels confident, comfortable, and personal. Our experienced stylists listen to your preferences and create styles that bring out your best look.",
+  statValue: 21,
+  statSuffix: "+",
+  statLabel: "Years of Experience",
   image: mediaAssets.storefront,
 } as const;
 
