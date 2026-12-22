@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "db:migrate": "node scripts/migrate.mjs",
-    "test": "tsx --test tests/image-validation.test.ts",
+    "test": "tsx --test tests/image-validation.test.ts tests/media-finalize.test.ts",
     "test:cloud": "node scripts/cloud-integration.mjs",
     "test:smoke": "node scripts/security-smoke.mjs",
     "db:check": "node scripts/neon-check.mjs",

@@ -21,7 +21,7 @@ export async function readContent(): Promise<SiteContent> {
     : defaultContent;
 }
 export async function publishContent(input: unknown) {
-  const next = contentSchema.parse(input);
+  let next = contentSchema.parse(input);
   const client = await database().connect();
   let removed: string[] = [];
   try {
@@ -40,6 +40,10 @@ export async function publishContent(input: unknown) {
         409,
         "Another admin saved changes. Reload published content before editing again.",
       );
+    // Older admin clients do not send About; preserve the currently published image.
+    if (input && typeof input === "object" && !("about" in input)) {
+      next = { ...next, about: contentSchema.parse({ ...current.document, version: current.version }).about };
+    }
     const references = imageReferences(next);
     const cloud = references.filter((url) => url.startsWith("https:"));
     if (cloud.length) {

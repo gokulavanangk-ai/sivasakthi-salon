@@ -30,8 +30,8 @@ export function HeroBannerManager({
     onChange({ ...value, ...next });
   }
   return (
-    <section className="space-y-8" aria-label="Hero media settings">
-      <h2 className="font-display text-4xl">Hero Banner</h2>
+    <section className="space-y-5" aria-label="Hero media settings">
+      <h2 className="font-display text-2xl">Hero Banner</h2>
       <MediaPreview
         src={published.desktopImageUrl || defaultHeroBanner.desktopImageUrl}
         alt={published.altText}
@@ -56,7 +56,7 @@ export function HeroBannerManager({
               {device} draft crop
             </figcaption>
             <div
-              className={`relative overflow-hidden rounded-lg ${device === "desktop" ? "aspect-video" : "aspect-[9/16] max-w-[280px] mx-auto"}`}
+              className={`relative overflow-hidden rounded-lg ${device === "desktop" ? "aspect-video" : "aspect-[9/16] max-w-[140px] mx-auto"}`}
             >
               <Image
                 src={
@@ -93,7 +93,7 @@ export function HeroBannerManager({
           (target, index) => (
             <div
               key={target}
-              className="rounded-xl border border-background/15 p-6 space-y-4"
+              className="rounded-xl border border-background/15 bg-background/[0.02] p-4 space-y-3"
             >
               <ImageUpload
                 kind="hero"

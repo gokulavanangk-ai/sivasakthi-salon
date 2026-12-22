@@ -8,7 +8,9 @@ export async function apiRequest<T>(
   const response = await fetch(url, { ...options, cache: "no-store" });
   const body = await response.json().catch(() => ({}));
   if (!response.ok)
-    throw new Error(body.error || "The request failed. Please retry.");
+    throw new Error(
+      `${body.code ? `[${body.code}] ` : ""}${body.error || "The request failed. Please retry."}`,
+    );
   return body as T;
 }
 export async function uploadImage(

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defaultHeroBanner } from "./hero";
-import { defaultFaqs, defaultGallery, defaultServices } from "./site";
+import { aboutContent, defaultFaqs, defaultGallery, defaultServices } from "./site";
 const text = z.string().trim().max(1000);
 const image = z
   .string()
@@ -49,6 +49,7 @@ const gallerySchema = z
 export const contentSchema = z
   .object({
     hero: heroSchema,
+    about: z.object({ imageUrl: image, altText: text.min(1, "Add descriptive About image alt text.") }).strict().default({ imageUrl: "", altText: aboutContent.image.alt }),
     services: z.array(serviceSchema).max(4),
     gallery: z.array(gallerySchema).max(100),
     faqs: z
@@ -101,6 +102,7 @@ export const contentSchema = z
 export type SiteContent = z.infer<typeof contentSchema>;
 export const defaultContent: SiteContent = {
   hero: defaultHeroBanner,
+  about: { imageUrl: "", altText: aboutContent.image.alt },
   services: defaultServices,
   gallery: defaultGallery,
   faqs: defaultFaqs,
@@ -110,6 +112,7 @@ export function imageReferences(content: SiteContent): string[] {
   return [
     ...new Set(
       [
+        content.about?.imageUrl || "",
         content.hero.desktopImageUrl,
         content.hero.mobileImageUrl,
         ...content.services.map((s) => s.image),

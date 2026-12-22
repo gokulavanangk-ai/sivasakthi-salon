@@ -1,3 +1,5 @@
+> Latest live result: Hero and Service uploads, finalization, public delivery and publishing were verified on production after the hostname fix. See [FINALIZE-FIX.md](FINALIZE-FIX.md). Earlier blocked-test entries below describe the initial implementation audit.
+
 > Update: Neon PostgreSQL is now connected and verified. See [NEON-SETUP.md](NEON-SETUP.md) for the latest database test evidence. The cloud-image tests below remain blocked by missing Vercel Blob credentials.
 
 # Production image uploads: audit, setup and verification

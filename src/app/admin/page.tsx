@@ -13,12 +13,13 @@ import {
   MediaPreview,
 } from "@/components/admin/ImageUpload";
 
-type Tab = "hero" | "gallery" | "services" | "faq";
+type Tab = "hero" | "about" | "gallery" | "services" | "faq";
 export default function AdminPage() {
   const [authenticated, setAuthenticated] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [tab, setTab] = useState<Tab>("hero");
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [published, setPublished] = useState<SiteContent>(defaultContent);
   const [draft, setDraft] = useState<SiteContent>(defaultContent);
   const [ready, setReady] = useState(false);
@@ -130,6 +131,7 @@ export default function AdminPage() {
       return;
     setBusy(true);
     const refs = (content: SiteContent) => [
+      content.about.imageUrl,
       content.hero.desktopImageUrl,
       content.hero.mobileImageUrl,
       ...content.gallery.map((photo) => photo.src),
@@ -221,23 +223,24 @@ export default function AdminPage() {
   return (
     <main
       id="main-content"
-      className="min-h-screen bg-ink text-background py-10 md:py-14"
+      className="min-h-screen bg-ink text-background lg:pl-60"
     >
-      <Container>
-        <header className="flex flex-wrap justify-between gap-6 border-b border-background/15 pb-8">
+      <Container className="max-w-[1440px] px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-background/10 bg-ink/95 py-3 backdrop-blur-xl">
+          <button type="button" className="lg:hidden rounded-lg border border-background/20 px-3 py-2 text-sm" aria-label="Content sections" aria-expanded={drawerOpen} aria-controls="admin-navigation" onClick={() => setDrawerOpen(!drawerOpen)}>?</button>
           <div>
-            <p className="text-xs uppercase tracking-widest text-accent mb-3">
+            <p className="hidden text-xs uppercase tracking-widest text-accent mb-3">
               Content-only admin
             </p>
-            <h1 className="font-display text-4xl">
+            <h1 className="font-display text-xl">
               {siteConfig.shortBrand} Content
             </h1>
-            <p className="text-sm text-background/60 mt-4 max-w-xl">
+            <p className="hidden text-sm text-background/60 mt-4 max-w-xl">
               Edit images, services and FAQs. Homepage copy, contact details,
               navigation and SEO remain developer-controlled.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <Link href="/" target="_blank" className={adminButton}>
               View Website
             </Link>
@@ -361,13 +364,18 @@ export default function AdminPage() {
           </div>
         ) : (
           <>
+            {drawerOpen ? <button type="button" aria-label="Close content sections" className="fixed inset-0 z-40 bg-black/70 lg:hidden" onClick={() => setDrawerOpen(false)} /> : null}
             <nav
+              id="admin-navigation"
               aria-label="Content sections"
-              className="flex flex-wrap gap-2 py-6 border-b border-background/10"
+              onKeyDown={(event) => { if (event.key === "Escape") setDrawerOpen(false); }}
+              className={`fixed inset-y-0 left-0 z-50 w-60 border-r border-background/10 bg-[#121110] px-4 py-6 shadow-2xl transition-transform lg:translate-x-0 ${drawerOpen ? "translate-x-0" : "-translate-x-full"}`}
             >
+              <p className="px-3 pb-6 font-display text-xl tracking-wide text-background">{siteConfig.shortBrand}</p>
               {(
                 [
                   { id: "hero", title: "Hero Banner" },
+                  { id: "about", title: "About Image" },
                   { id: "gallery", title: "Gallery" },
                   { id: "services", title: "Services" },
                   { id: "faq", title: "FAQ" },
@@ -378,14 +386,14 @@ export default function AdminPage() {
                   type="button"
                   aria-current={tab === item.id ? "page" : undefined}
                   disabled={disabled}
-                  className={`${adminButton} ${tab === item.id ? "bg-accent text-ink" : ""}`}
-                  onClick={() => setTab(item.id)}
+                  className={`mb-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-accent ${tab === item.id ? "bg-accent/15 text-accent" : "text-background/70 hover:bg-background/5 hover:text-background"}`}
+                  onClick={() => { setTab(item.id); setDrawerOpen(false); }}
                 >
-                  {item.title}
+                  <span aria-hidden="true" className="text-accent">{item.id === "hero" ? "?" : item.id === "gallery" ? "?" : item.id === "services" ? "?" : "?"}</span>{item.title}
                 </button>
               ))}
             </nav>
-            <fieldset disabled={disabled} className="py-8 space-y-8 min-w-0">
+            <fieldset disabled={disabled} className="py-5 space-y-5 min-w-0">
               {tab === "hero" ? (
                 <HeroBannerManager
                   value={draft.hero}
@@ -398,12 +406,28 @@ export default function AdminPage() {
                   }
                 />
               ) : null}
+              {tab === "about" ? (
+                <section aria-label="About image management" className="space-y-5">
+                  <h2 className="font-display text-2xl">About Image</h2>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <MediaPreview src={published.about.imageUrl || "/images/sivasakthi-storefront.jpg"} alt={published.about.altText} label="Current published About image" />
+                    <MediaPreview src={draft.about.imageUrl || "/images/sivasakthi-storefront.jpg"} alt={draft.about.altText} label="Desktop / tablet preview" />
+                  </div>
+                  <div className="max-w-[180px]"><MediaPreview src={draft.about.imageUrl || "/images/sivasakthi-storefront.jpg"} alt={draft.about.altText} label="Mobile preview" /></div>
+                  <p className="text-sm text-background/65">{draft.about.imageUrl === published.about.imageUrl && draft.about.altText === published.about.altText ? "Published" : "Unpublished changes"}</p>
+                  <div className="rounded-xl border border-background/15 p-4 space-y-4">
+                    <ImageUpload kind="hero" label="Upload / replace About image" onBusy={onBusy} onMessage={onMessage} disabled={disabled} onUploaded={(url) => setDraft(previous => ({ ...previous, about: { ...previous.about, imageUrl: url } }))} />
+                    <label className="block text-sm">Image alt text<input className={adminField} value={draft.about.altText} maxLength={1000} onChange={event => setDraft(previous => ({ ...previous, about: { ...previous.about, altText: event.target.value } }))} /></label>
+                    <button type="button" className={adminButton} onClick={() => { if (window.confirm("Reset the About image to the original salon photo? Save to publish this change.")) setDraft(previous => ({ ...previous, about: { ...defaultContent.about } })); }}>Reset About image</button>
+                  </div>
+                </section>
+              ) : null}
               {tab === "gallery" ? (
                 <section
                   aria-label="Gallery image management"
-                  className="space-y-8"
+                  className="space-y-5"
                 >
-                  <h2 className="font-display text-4xl">Gallery</h2>
+                  <h2 className="font-display text-2xl">Gallery</h2>
                   <div className="rounded-xl border border-background/15 p-6">
                     <ImageUpload
                       kind="gallery"
@@ -436,7 +460,7 @@ export default function AdminPage() {
                     return (
                       <article
                         key={photo.id}
-                        className="rounded-xl border border-background/15 p-5 grid gap-6 md:grid-cols-2"
+                        className="rounded-xl border border-background/15 bg-background/[0.02] p-4 grid gap-4 md:grid-cols-[minmax(0,240px)_1fr]"
                       >
                         <div className="space-y-4">
                           <MediaPreview
@@ -576,13 +600,13 @@ export default function AdminPage() {
               {tab === "services" ? (
                 <section
                   aria-label="Service card management"
-                  className="space-y-8"
+                  className="space-y-5"
                 >
-                  <h2 className="font-display text-4xl">Services</h2>
+                  <h2 className="font-display text-2xl">Services</h2>
                   {draft.services.map((service) => (
                     <article
                       key={service.id}
-                      className="rounded-xl border border-background/15 p-6 grid gap-6 md:grid-cols-2"
+                      className="rounded-xl border border-background/15 bg-background/[0.02] p-4 grid gap-4 md:grid-cols-[minmax(0,240px)_1fr]"
                     >
                       <div className="space-y-4">
                         <MediaPreview
@@ -694,7 +718,7 @@ export default function AdminPage() {
                   aria-label="Frequently asked question management"
                   className="space-y-6"
                 >
-                  <h2 className="font-display text-4xl">FAQ</h2>
+                  <h2 className="font-display text-2xl">FAQ</h2>
                   {draft.faqs.map((faq) => (
                     <article
                       key={faq.id}
@@ -759,7 +783,7 @@ export default function AdminPage() {
                 </section>
               ) : null}
             </fieldset>
-            <div className="sticky bottom-3 z-10 rounded-xl border border-background/20 bg-ink/95 backdrop-blur-xl p-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="sticky bottom-3 z-10 rounded-xl border border-background/20 bg-ink/95 backdrop-blur-xl p-3 flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-background/65">
                 {uploads
                   ? "Upload in progress. Please wait before publishing."

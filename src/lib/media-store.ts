@@ -10,12 +10,18 @@ import {
 } from "./image-validation";
 import { imageReferences } from "@/data/content";
 import { ApiError } from "./api-error";
+import {
+  requireBlobConfiguration,
+  requireDatabaseConfiguration,
+  requireAppOrigin,
+} from "./media-config";
+import {
+  MediaFailure,
+  mediaOperation,
+  logFinalizeFailure,
+} from "./media-failure";
 export function cloudTokens() {
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
-  const staging = process.env.BLOB_STAGING_READ_WRITE_TOKEN;
-  if (!token || !staging || !process.env.BLOB_PUBLIC_HOST)
-    throw new Error("SETUP_REQUIRED");
-  return { token, staging };
+  return requireBlobConfiguration();
 }
 export async function startUpload(input: {
   kind: string;
@@ -39,74 +45,172 @@ export async function startUpload(input: {
   return { id, pathname: path };
 }
 export async function finaliseUpload(id: string) {
-  const { token, staging } = cloudTokens();
-  const client = await database().connect();
+  requireDatabaseConfiguration();
+  requireAppOrigin();
+  const { token, staging, host } = cloudTokens();
+  const client = await mediaOperation(
+    "finalize.database_connect",
+    "DATABASE_CONNECTION_FAILED",
+    "Could not connect to the upload database.",
+    () => database().connect(),
+  );
+  let transactionOpen = false;
   try {
-    await client.query("BEGIN");
+    await mediaOperation(
+      "finalize.database_begin",
+      "DATABASE_WRITE_FAILED",
+      "Could not start the upload transaction.",
+      () => client.query("BEGIN"),
+    );
+    transactionOpen = true;
     const row = (
-      await client.query(
-        "SELECT * FROM salon_uploads WHERE id = $1 FOR UPDATE",
-        [id],
+      await mediaOperation(
+        "finalize.database_read",
+        "DATABASE_QUERY_FAILED",
+        "Could not read the upload record.",
+        () =>
+          client.query("SELECT * FROM salon_uploads WHERE id = $1 FOR UPDATE", [
+            id,
+          ]),
       )
     ).rows[0];
     if (!row)
-      throw new ApiError(404, "Upload not found. Choose the file again.");
+      throw new MediaFailure(
+        404,
+        "UPLOAD_NOT_FOUND",
+        "Upload not found. Choose the file again.",
+        "finalize.database_read",
+      );
     if (row.status === "ready") {
-      await client.query("COMMIT");
+      await mediaOperation(
+        "finalize.database_commit",
+        "DATABASE_WRITE_FAILED",
+        "Could not commit the upload transaction.",
+        () => client.query("COMMIT"),
+      );
+      transactionOpen = false;
       return { id, url: row.public_url, width: row.width, height: row.height };
     }
     if (
       row.status !== "pending" ||
       new Date(row.expires_at).getTime() < Date.now()
     )
-      throw new ApiError(410, "Upload expired. Choose the file again.");
-    const source = await get(row.stage_path, {
-      access: "private",
-      token: staging,
-      useCache: false,
-    });
-    if (!source || source.statusCode !== 200 || !source.stream)
-      throw new ApiError(409, "Upload has not finished. Please retry.");
-    const reader = source.stream.getReader();
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    while (true) {
-      const part = await reader.read();
-      if (part.done) break;
-      size += part.value.length;
-      if (size > imageLimits[row.kind as ImageKind]) {
-        await reader.cancel();
-        throw new ApiError(413, "Image exceeds the allowed size.");
-      }
-      chunks.push(part.value);
-    }
-    if (size !== row.original_size)
-      throw new ApiError(
-        400,
-        "Uploaded file size did not match. Choose the image again.",
+      throw new MediaFailure(
+        410,
+        "UPLOAD_EXPIRED",
+        "Upload expired. Choose the file again.",
+        "finalize.database_read",
       );
-    const output = await optimiseImage(
-      Buffer.concat(chunks),
-      row.kind,
-      row.claimed_mime,
+    const source = await mediaOperation(
+      "finalize.staging_read",
+      "STAGING_BLOB_READ_FAILED",
+      "Could not read the private staging image. Check the staging store credential and retry.",
+      () =>
+        get(row.stage_path, {
+          access: "private",
+          token: staging,
+          useCache: false,
+        }),
+    );
+    if (!source || source.statusCode !== 200 || !source.stream)
+      throw new MediaFailure(
+        409,
+        "STAGING_IMAGE_NOT_READY",
+        "Upload has not finished. Please retry.",
+        "finalize.staging_read",
+      );
+    const bytes = await mediaOperation(
+      "finalize.staging_stream",
+      "STAGING_BLOB_READ_FAILED",
+      "The private image transfer was interrupted. Please retry.",
+      async () => {
+        const reader = source.stream.getReader();
+        const chunks: Uint8Array[] = [];
+        let size = 0;
+        try {
+          while (true) {
+            const part = await reader.read();
+            if (part.done) break;
+            size += part.value.length;
+            if (size > imageLimits[row.kind as ImageKind]) {
+              await reader.cancel();
+              throw new MediaFailure(
+                413,
+                "IMAGE_TOO_LARGE",
+                "Image exceeds the allowed size.",
+                "finalize.staging_stream",
+              );
+            }
+            chunks.push(part.value);
+          }
+        } finally {
+          reader.releaseLock();
+        }
+        if (size !== row.original_size)
+          throw new MediaFailure(
+            400,
+            "IMAGE_SIZE_MISMATCH",
+            "Uploaded file size did not match. Choose the image again.",
+            "finalize.staging_stream",
+          );
+        return Buffer.concat(chunks);
+      },
+    );
+    const output = await mediaOperation(
+      "finalize.image_processing",
+      "IMAGE_PROCESSING_FAILED",
+      "Could not process this image. Export a supported still image and retry.",
+      () => optimiseImage(bytes, row.kind, row.claimed_mime),
     );
     const path = `salon/media/${id}.webp`;
-    const blob = await put(path, output.data, {
-      access: "public",
-      token,
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "image/webp",
-      cacheControlMaxAge: 31536000,
-    });
-    if (new URL(blob.url).hostname !== process.env.BLOB_PUBLIC_HOST)
-      throw new Error("SETUP_REQUIRED");
-    await client.query(
-      "UPDATE salon_uploads SET status = 'ready', public_url = $2, public_path = $3, width = $4, height = $5 WHERE id = $1",
-      [id, blob.url, path, output.info.width, output.info.height],
+    const blob = await mediaOperation(
+      "finalize.public_upload",
+      "PUBLIC_BLOB_UPLOAD_FAILED",
+      "Could not save the optimized image to the public Blob store. Check its credential and access mode.",
+      () =>
+        put(path, output.data, {
+          access: "public",
+          token,
+          addRandomSuffix: false,
+          allowOverwrite: true,
+          contentType: "image/webp",
+          cacheControlMaxAge: 31536000,
+        }),
     );
-    await client.query("COMMIT");
-    await del(row.stage_path, { token: staging }).catch(() => {});
+    if (new URL(blob.url).hostname.toLowerCase() !== host)
+      throw new MediaFailure(
+        503,
+        "PUBLIC_BLOB_HOST_MISMATCH",
+        "BLOB_PUBLIC_HOST does not match the public store used by BLOB_READ_WRITE_TOKEN.",
+        "finalize.public_host_check",
+      );
+    await mediaOperation(
+      "finalize.database_write",
+      "DATABASE_WRITE_FAILED",
+      "Could not save the image metadata. Please retry.",
+      () =>
+        client.query(
+          "UPDATE salon_uploads SET status = 'ready', public_url = $2, public_path = $3, width = $4, height = $5 WHERE id = $1",
+          [id, blob.url, path, output.info.width, output.info.height],
+        ),
+    );
+    await mediaOperation(
+      "finalize.database_commit",
+      "DATABASE_WRITE_FAILED",
+      "Could not commit the image metadata. Please retry.",
+      () => client.query("COMMIT"),
+    );
+    transactionOpen = false;
+    try {
+      await mediaOperation(
+        "finalize.staging_cleanup",
+        "STAGING_CLEANUP_FAILED",
+        "Image saved, but the temporary private file could not be removed. Its automatic expiry remains active.",
+        () => del(row.stage_path, { token: staging }),
+      );
+    } catch (error) {
+      logFinalizeFailure(error as MediaFailure);
+    }
     return {
       id,
       url: blob.url,
@@ -114,7 +218,18 @@ export async function finaliseUpload(id: string) {
       height: output.info.height,
     };
   } catch (error) {
-    await client.query("ROLLBACK");
+    if (transactionOpen) {
+      try {
+        await mediaOperation(
+          "finalize.database_rollback",
+          "DATABASE_ROLLBACK_FAILED",
+          "Upload rollback failed. Retry before publishing this image.",
+          () => client.query("ROLLBACK"),
+        );
+      } catch (rollbackError) {
+        logFinalizeFailure(rollbackError as MediaFailure);
+      }
+    }
     throw error;
   } finally {
     client.release();

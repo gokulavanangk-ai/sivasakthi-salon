@@ -1,3 +1,5 @@
+> Follow-up: production Blob uploads are now configured and verified, and database SSL settings use verify-full. See [FINALIZE-FIX.md](FINALIZE-FIX.md).
+
 # Neon setup and verification
 
 ## Linked service

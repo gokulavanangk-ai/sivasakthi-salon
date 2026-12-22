@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
       ? [
           {
             protocol: "https",
-            hostname: process.env.BLOB_PUBLIC_HOST,
+            hostname: process.env.BLOB_PUBLIC_HOST.trim().toLowerCase(),
             pathname: "/salon/media/**",
           },
         ]

@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useRef } from "react";
+import { useSiteContent } from "@/context/SiteContentContext";
 import { aboutContent, siteConfig } from "@/data/site";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { createMotionContext, EASE_EDITORIAL } from "@/lib/gsap";
@@ -8,6 +9,7 @@ import { Container } from "./Container";
 import { Button, Grid, ImageReveal, RevealText, SectionLabel } from "./ui";
 
 export function About() {
+  const { about } = useSiteContent();
   const root = useRef<HTMLElement>(null);
   const statRef = useRef<HTMLSpanElement>(null);
   const reducedMotion = useReducedMotion();
@@ -80,8 +82,8 @@ export function About() {
             </div>
 
             <ImageReveal
-              src={aboutContent.image.src}
-              alt={aboutContent.image.alt}
+              src={about.imageUrl || aboutContent.image.src}
+              alt={about.imageUrl ? about.altText : aboutContent.image.alt}
               sizes="(max-width: 768px) 100vw, 42vw"
               aspectClassName="aspect-[4/5]"
               direction="bottom"

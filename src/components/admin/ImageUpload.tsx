@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { uploadImage, type UploadKind } from "@/lib/upload-client";
 export const adminField =
-  "mt-2 w-full rounded-lg border border-background/25 bg-ink px-4 py-3 text-sm focus-visible:outline-accent";
+  "mt-1.5 w-full rounded-md border border-background/25 bg-ink px-3 py-2 text-sm focus-visible:outline-accent";
 export const adminButton =
-  "rounded-full border border-background/25 px-5 py-3 text-sm hover:border-accent focus-visible:outline-accent disabled:opacity-40 disabled:cursor-not-allowed";
+  "rounded-lg border border-background/25 px-3 py-2 text-sm hover:border-accent focus-visible:outline-accent disabled:opacity-40 disabled:cursor-not-allowed";
 export function ImageUpload({
   kind,
   label,
@@ -136,7 +136,7 @@ export function MediaPreview({
           {label}
         </figcaption>
       ) : null}
-      <div className="relative aspect-[16/10] overflow-hidden rounded-lg border border-background/10 bg-background/5">
+      <div className="relative aspect-[16/10] max-h-52 overflow-hidden rounded-lg border border-background/10 bg-background/5">
         {src ? (
           <Image
             src={src}

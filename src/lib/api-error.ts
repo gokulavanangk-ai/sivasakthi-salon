@@ -3,13 +3,17 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message);
   }
 }
 export function apiError(error: unknown) {
   if (error instanceof ApiError)
-    return Response.json({ error: error.message }, { status: error.status });
+    return Response.json(
+      { error: error.message, ...(error.code ? { code: error.code } : {}) },
+      { status: error.status },
+    );
   if (error instanceof ZodError)
     return Response.json(
       { error: error.issues[0]?.message || "Invalid content." },
